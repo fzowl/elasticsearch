@@ -17,6 +17,8 @@ public final class VoyageAIRequestUtils {
     public static void decorateWithHeaders(SimpleHttpRequest request, VoyageAIModel model) {
         request.setHeader(createAuthBearerHeader(model.getSecretSettings().apiKey()));
         request.setHeader(VoyageAIUtils.createRequestSourceHeader());
+        request.setHeader(VoyageAIUtils.createWrapperHeader());
+        request.setHeader(VoyageAIUtils.createModelHeader(model.getServiceSettings().modelId()));
     }
 
     private VoyageAIRequestUtils() {}
