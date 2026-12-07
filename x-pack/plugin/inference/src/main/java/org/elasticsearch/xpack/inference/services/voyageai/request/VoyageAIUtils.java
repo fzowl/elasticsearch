@@ -9,6 +9,7 @@ package org.elasticsearch.xpack.inference.services.voyageai.request;
 
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.message.BasicHeader;
+import org.elasticsearch.Build;
 import org.elasticsearch.common.settings.SecureString;
 import org.elasticsearch.core.Nullable;
 
@@ -30,8 +31,26 @@ public class VoyageAIUtils {
     public static final String REQUEST_SOURCE_HEADER = "Request-Source";
     public static final String ELASTIC_REQUEST_SOURCE = "unspecified:elasticsearch";
 
+    public static final String VOYAGE_WRAPPER_HEADER = "X-Voyage-Wrapper";
+    public static final String VOYAGE_MODEL_HEADER = "X-Voyage-Model";
+
     public static Header createRequestSourceHeader() {
         return new BasicHeader(REQUEST_SOURCE_HEADER, ELASTIC_REQUEST_SOURCE);
+    }
+
+    /**
+     * Identifies Elasticsearch as an integration wrapping the Voyage AI API, in the {@code name/version} format of the official
+     * Voyage AI clients. The User-Agent header is not touched, because it identifies the client library that sends the request.
+     */
+    public static Header createWrapperHeader() {
+        return new BasicHeader(VOYAGE_WRAPPER_HEADER, "elasticsearch/" + Build.current().version());
+    }
+
+    /**
+     * Voyage AI requires this header on every request. It must be equal to the {@code model} field of the request body.
+     */
+    public static Header createModelHeader(String modelId) {
+        return new BasicHeader(VOYAGE_MODEL_HEADER, modelId);
     }
 
     /**

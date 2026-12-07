@@ -8,6 +8,7 @@
 package org.elasticsearch.xpack.inference.services.voyageai;
 
 import org.apache.hc.core5.http.HttpHeaders;
+import org.elasticsearch.Build;
 import org.elasticsearch.ElasticsearchException;
 import org.elasticsearch.ElasticsearchStatusException;
 import org.elasticsearch.action.ActionListener;
@@ -40,6 +41,7 @@ import org.elasticsearch.inference.SimilarityMeasure;
 import org.elasticsearch.inference.TaskType;
 import org.elasticsearch.inference.UnparsedModel;
 import org.elasticsearch.rest.RestStatus;
+import org.elasticsearch.test.http.MockRequest;
 import org.elasticsearch.test.http.MockResponse;
 import org.elasticsearch.xcontent.ToXContent;
 import org.elasticsearch.xcontent.XContentType;
@@ -806,6 +808,17 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
         }
     }
 
+    /**
+     * Voyage AI requires X-Voyage-Model on every request and equal to the model of the body. The User-Agent must not claim to be
+     * one of the official Voyage AI clients.
+     */
+    private static void assertVoyageHeaders(MockRequest request) throws IOException {
+        assertThat(request.getHeader("X-Voyage-Model"), equalTo(entityAsMap(request.getBody()).get("model")));
+        assertThat(request.getHeader("X-Voyage-Wrapper"), equalTo("elasticsearch/" + Build.current().version()));
+        var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        assertTrue(userAgent == null || userAgent.startsWith("voyageai-") == false);
+    }
+
     public void testInfer_ThrowsValidationErrorForInvalidInputType() throws IOException {
         var sender = createMockSender();
 
@@ -945,6 +958,7 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
             assertNull(webServer.requests().getFirst().getUri().getQuery());
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.CONTENT_TYPE), equalTo("application/json; charset=UTF-8"));
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.AUTHORIZATION), equalTo("Bearer secret"));
+            assertVoyageHeaders(webServer.requests().getFirst());
 
             var requestMap = entityAsMap(webServer.requests().getFirst().getBody());
             assertThat(
@@ -1166,6 +1180,7 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
                 webServer.requests().getFirst().getHeader(HttpHeaders.AUTHORIZATION),
                 equalTo(Strings.format("Bearer %s", API_KEY_VALUE))
             );
+            assertVoyageHeaders(webServer.requests().getFirst());
 
             var requestMap = entityAsMap(webServer.requests().getFirst().getBody());
             Map<String, Object> expectedRequestMap = new HashMap<>(Map.of("query", query, "documents", inputs, "model", modelId));
@@ -1260,6 +1275,7 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
             assertNull(webServer.requests().getFirst().getUri().getQuery());
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.CONTENT_TYPE), equalTo("application/json; charset=UTF-8"));
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.AUTHORIZATION), equalTo("Bearer secret"));
+            assertVoyageHeaders(webServer.requests().getFirst());
 
             var requestMap = entityAsMap(webServer.requests().getFirst().getBody());
             assertThat(
@@ -1404,6 +1420,7 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
             assertNull(webServer.requests().getFirst().getUri().getQuery());
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.CONTENT_TYPE), equalTo("application/json; charset=UTF-8"));
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.AUTHORIZATION), equalTo("Bearer secret"));
+            assertVoyageHeaders(webServer.requests().getFirst());
 
             var requestMap = entityAsMap(webServer.requests().getFirst().getBody());
             assertThat(
@@ -1667,6 +1684,7 @@ public class VoyageAIServiceTests extends InferenceServiceTestCase {
 
             assertThat(webServer.requests(), hasSize(1));
             assertThat(webServer.requests().getFirst().getHeader(HttpHeaders.AUTHORIZATION), equalTo("Bearer secret"));
+            assertVoyageHeaders(webServer.requests().getFirst());
             assertThat(
                 entityAsMap(webServer.requests().getFirst().getBody()),
                 is(
